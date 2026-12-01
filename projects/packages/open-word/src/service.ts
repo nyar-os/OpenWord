@@ -6,7 +6,7 @@
  * here knows about a command line.
  */
 
-import { NotImplementedError, OpenWordError, failureFrom, renderErrorCopy } from './errors.js';
+import { NotImplementedError, OpenWordError } from './errors.js';
 import { nativeBinding, readNativeFailure } from './native.js';
 import type {
     Document,
@@ -54,16 +54,10 @@ function translate(error: unknown): OpenWordError {
     const native = readNativeFailure(error);
     if (native === undefined) {
         const message = error instanceof Error ? error.message : String(error);
-        const params = { reason: message };
-        return new OpenWordError('binding/failure', renderErrorCopy('binding/failure', params, message), {
-            params,
-            cause: error,
-        });
+        return OpenWordError.bindingFailure(message, { cause: error });
     }
     // Branch on the code and its frozen payload; the native text is display only.
-    const failure = failureFrom(native.code, native.message, native.detail.params);
-    return new OpenWordError(failure.code, renderErrorCopy(failure.code, failure.params, native.message), {
-        params: failure.params,
+    return OpenWordError.fromWire(native.code, native.message, native.detail.params, {
         details: {
             revision: native.detail.revision,
             documentId: native.detail.documentId,

@@ -81,10 +81,9 @@ export class OpenWord {
         assertPath(path);
         const intent = input?.intent ?? 'edit';
         if (intent !== 'edit') {
-            throw new OpenWordError(
-                'capability/not-implemented',
+            throw OpenWordError.notImplemented(
+                `open.intent.${intent}`,
                 `native documents open for editing; \`${intent}\` needs the projection pipeline`,
-                { details: { feature: `open.intent.${intent}` } },
             );
         }
         const opened = service.open(path);
@@ -123,7 +122,7 @@ export class OpenWord {
         this.assertActive();
         const format = options?.format;
         if (typeof format !== 'string' || format.length === 0) {
-            throw new OpenWordError('session/argument-invalid', '`format` must be a non-empty string');
+            throw OpenWordError.argumentInvalid('`format` must be a non-empty string');
         }
         assertPath(options?.target);
         return service.exportDocument(this.requireHandle(), format, options.target, options.overwrite !== false);
@@ -141,7 +140,7 @@ export class OpenWord {
         assertOperations(operations);
         const expectedRevision = options?.expectedRevision;
         if (expectedRevision !== undefined && (!Number.isInteger(expectedRevision) || expectedRevision < 0)) {
-            throw new OpenWordError('session/argument-invalid', '`expectedRevision` must be a non-negative integer');
+            throw OpenWordError.argumentInvalid('`expectedRevision` must be a non-negative integer');
         }
         return service.edit(this.requireHandle(), { operations, expectedRevision });
     }
@@ -180,7 +179,11 @@ export class OpenWord {
         assertPath(path);
         const mode: string = options?.mode ?? 'append';
         if (mode !== 'append') {
-            throw new OpenWordError('object/unsupported', `merge mode \`${mode}\` is not supported`);
+            throw OpenWordError.objectUnsupported(
+                'merge mode',
+                mode,
+                `merge mode \`${mode}\` is not supported`,
+            );
         }
         return service.merge(this.requireHandle(), path, mode);
     }
@@ -206,11 +209,11 @@ export class OpenWord {
     async find(query: string, options: FindOptions = {}): Promise<readonly FindHit[]> {
         this.assertActive();
         if (typeof query !== 'string' || query.length === 0) {
-            throw new OpenWordError('session/argument-invalid', '`query` must be a non-empty string');
+            throw OpenWordError.argumentInvalid('`query` must be a non-empty string');
         }
         const limit = options?.limit;
         if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
-            throw new OpenWordError('session/argument-invalid', '`limit` must be a positive integer');
+            throw OpenWordError.argumentInvalid('`limit` must be a positive integer');
         }
         return service.find(this.requireHandle(), query, limit);
     }
@@ -226,10 +229,10 @@ export class OpenWord {
     async replace(find: string, replacement: string, options: ReplaceOptions = {}): Promise<ReplaceReport> {
         this.assertActive();
         if (typeof find !== 'string' || find.length === 0) {
-            throw new OpenWordError('session/argument-invalid', '`find` must be a non-empty string');
+            throw OpenWordError.argumentInvalid('`find` must be a non-empty string');
         }
         if (typeof replacement !== 'string') {
-            throw new OpenWordError('session/argument-invalid', '`replacement` must be a string');
+            throw OpenWordError.argumentInvalid('`replacement` must be a string');
         }
         const caseSensitive = options?.caseSensitive;
         const wholeWord = options?.wholeWord;
@@ -238,16 +241,16 @@ export class OpenWord {
             ['wholeWord', wholeWord],
         ] as const) {
             if (value !== undefined && typeof value !== 'boolean') {
-                throw new OpenWordError('session/argument-invalid', `\`${name}\` must be a boolean`);
+                throw OpenWordError.argumentInvalid(`\`${name}\` must be a boolean`);
             }
         }
         const limit = options?.limit;
         if (limit !== undefined && (!Number.isInteger(limit) || limit < 1)) {
-            throw new OpenWordError('session/argument-invalid', '`limit` must be a positive integer');
+            throw OpenWordError.argumentInvalid('`limit` must be a positive integer');
         }
         const expectedRevision = options?.expectedRevision;
         if (expectedRevision !== undefined && (!Number.isInteger(expectedRevision) || expectedRevision < 0)) {
-            throw new OpenWordError('session/argument-invalid', '`expectedRevision` must be a non-negative integer');
+            throw OpenWordError.argumentInvalid('`expectedRevision` must be a non-negative integer');
         }
         return service.replace(this.requireHandle(), {
             find,
@@ -272,7 +275,7 @@ export class OpenWord {
     /** @internal Throws `document/not-found` when no document is active. */
     private requireHandle(): number {
         if (this.active === null) {
-            throw new OpenWordError('document/not-found', 'no document is open in this session; call `create` or `open` first');
+            throw OpenWordError.documentNotFound();
         }
         return this.active;
     }
@@ -280,36 +283,36 @@ export class OpenWord {
     /** @internal Throws `session/disposed` once the session is gone. */
     assertActive(): void {
         if (this.closed) {
-            throw new OpenWordError('session/disposed', 'the OpenWord session has been disposed; create a new instance');
+            throw OpenWordError.sessionDisposed();
         }
     }
 }
 
 function assertPath(value: unknown): asserts value is string {
     if (typeof value !== 'string' || value.length === 0) {
-        throw new OpenWordError('session/argument-invalid', '`path` must be a non-empty string');
+        throw OpenWordError.argumentInvalid('`path` must be a non-empty string');
     }
 }
 
 function assertOptionalString(value: unknown, field: string): void {
     if (value !== undefined && typeof value !== 'string') {
-        throw new OpenWordError('session/argument-invalid', `\`${field}\` must be a string when present`);
+        throw OpenWordError.argumentInvalid(`\`${field}\` must be a string when present`);
     }
 }
 
 function assertSteps(value: unknown): void {
     if (value !== undefined && (!Number.isInteger(value) || (value as number) < 1)) {
-        throw new OpenWordError('session/argument-invalid', '`steps` must be a positive integer');
+        throw OpenWordError.argumentInvalid('`steps` must be a positive integer');
     }
 }
 
 function assertOperations(value: unknown): asserts value is readonly EditOperation[] {
     if (!Array.isArray(value) || value.length === 0) {
-        throw new OpenWordError('session/argument-invalid', '`operations` must be a non-empty array');
+        throw OpenWordError.argumentInvalid('`operations` must be a non-empty array');
     }
     for (const operation of value) {
         if (typeof operation !== 'object' || operation === null || typeof (operation as { type?: unknown }).type !== 'string') {
-            throw new OpenWordError('session/argument-invalid', 'each edit operation needs a `type` string');
+            throw OpenWordError.argumentInvalid('each edit operation needs a `type` string');
         }
     }
 }

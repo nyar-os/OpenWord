@@ -199,7 +199,7 @@ node projects/packages/open-word/dist-test/examples/offer-workflow.js
 | `InspectReport` | `src/types.ts` | `passed`, `checkerVersion`, `issues[]` (no aesthetic score) |
 | `StatsReport` | `src/types.ts` | Blocks, paragraphs, headings, tables, rows, words, characters, reading minutes |
 | `DocumentOutline` | `src/types.ts` | Nested `OutlineItem[]` with `section-N` ids |
-| `OpenWordError` | `src/errors.ts` | Stable `code`, `recoverable`, `details` |
+| `OpenWordError` | `src/errors.ts` | Stable `code`, typed `params`, `recoverable`, `details`; built only through typed factories |
 | Commands | `src/cli.ts` | Maps each command onto one session method |
 | Format registry | `src/formats.ts` | Classification only, not a support claim |
 
@@ -217,6 +217,9 @@ node projects/packages/open-word/dist-test/examples/offer-workflow.js
 | `format/unsupported` | The format has no route in this build |
 | `format/invalid` | The file could not be read, parsed or written |
 | `capability/not-implemented` | No native binding is installed, so the capability cannot run |
+| `binding/failure` | A local or upstream failure outside the contract; keeps the original code and text as payload |
+
+`OpenWordError` cannot be built with a free code. Product code calls the typed factories (`argumentInvalid`, `sessionDisposed`, `documentNotFound`, `objectUnsupported`, `notImplemented`, `bindingFailure`), and the binding path goes through `fromWire`, which keeps a known code with its frozen payload, sends an unknown code or a malformed payload to `binding/failure`, and never parses the message for a code. Published codes stay stable; only copy changes with the locale.
 
 ## Repository map
 
